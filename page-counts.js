@@ -1,4 +1,4 @@
-// Only count an opted-in public page. Never use query strings, input values or referrers.
+// Count a public page once. Never use query strings, input values or referrers.
 (() => {
     const tag = document.currentScript;
     if(location.pathname!=='/')return;
@@ -6,17 +6,27 @@
     if (location.origin !== 'https://' + tag.dataset.site || !/^G-[A-Z0-9]+$/.test(id)) return;
     if (navigator.globalPrivacyControl || ['yes', '1'].includes(navigator.doNotTrack)) return;
     if (document.querySelector('[data-visit-choice]')) return;
+    // Visits count by default. The UK and Europe are asked first, and so is a browser that hides its time zone or is automated.
+    function askFirst() {
+        const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+        return navigator.webdriver === true ||
+            !/^(Africa|America|Antarctica|Asia|Atlantic|Australia|Canada|Indian|Pacific|US)\//.test(zone) ||
+            /\/(Azores|Canary|Cayenne|Ceuta|Faeroe|Famagusta|Faroe|Guadeloupe|Jan_Mayen|Madeira|Marigot|Martinique|Mayotte|Nicosia|Reunion|Reykjavik|St_Barthelemy)$/.test(zone);
+    }
     const key = 'optional-analytics-v1';
     let enabled = false;
-    try { enabled = localStorage.getItem(key) === 'yes'; } catch {}
+    try {
+        const saved = localStorage.getItem(key);
+        enabled = saved ? saved === 'yes' : !askFirst();
+    } catch {}
     const panel = document.createElement('aside');
     panel.dataset.visitChoice = '';
-    panel.setAttribute('aria-label', 'Optional analytics');
+    panel.setAttribute('aria-label', 'Analytics');
     panel.style.cssText = 'display:block;position:static;text-align:center;padding:14px;font:14px/1.5 system-ui;color:#243641;background:#f4f6f7;overflow-wrap:anywhere';
     const choice = document.createElement('button');
     choice.type = 'button';
     choice.style.cssText = 'display:inline-block;width:auto;height:auto;background:transparent;color:inherit;border:0;cursor:pointer;text-decoration:underline;font:inherit;padding:6px';
-    panel.append('Optional Google Analytics uses cookies to count visits. ', choice);
+    panel.append('Google Analytics uses cookies to count visits. ', choice);
     document.body.append(panel);
     function render() {
         choice.textContent = enabled ? 'Turn off analytics' : 'Allow analytics';
